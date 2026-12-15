@@ -514,7 +514,7 @@ function openEdit(e) {
     ${d.raw ? `<details class="raw"><summary>받은 ${d.src === '사진' ? '사진 글자' : d.src === '카톡' ? '카톡 알림' : '문자'} 보기</summary><pre>${esc(d.raw)}</pre></details>` : ''}
     <div class="acts">${isNew ? '' : '<button class="btn danger" id="del"><i data-lucide="trash-2"></i>지우기</button>'}<button class="btn" id="save">${isNew ? '넣기' : '저장'}</button></div>`;
     draw();
-    const keep = () => { d.amount = $('#f-amt').value; d.shop = $('#f-shop').value; d.date = $('#f-date').value; d.pay = $('#f-pay').value; d.memo = $('#f-memo').value; const l = $('#f-learn'); if (l) d.learn = l.checked; };
+    const keep = () => { d.amount = $('#f-amt').value.replace(/[^\d-]/g, '').replace(/^-$/, ''); d.shop = $('#f-shop').value; d.date = $('#f-date').value; d.pay = $('#f-pay').value; d.memo = $('#f-memo').value; const l = $('#f-learn'); if (l) d.learn = l.checked; };
     $('#close').onclick = closeEdit;
     $('#f-amt').oninput = ev => { const raw = ev.target.value.replace(/[^\d-]/g, ''); ev.target.value = raw && raw !== '-' ? won(+raw) : raw; };
     $('#f-shop').onchange = async () => { keep(); if (d.cat || !d.shop) return paint(); try { const g = await api('guess', { shop: d.shop, type: d.type }); if (g.cat && !d.cat) d.cat = g.cat; } catch (x) {} paint(); };
