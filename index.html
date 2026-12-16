@@ -469,10 +469,27 @@ function linkFor(w) {
   return location.origin + location.pathname + '#connect=' + b64;
 }
 
+/* 이 화면이 서버에 올라간 때 (주소창 없는 홈 화면 앱에서 버전 확인용) */
+function builtAt() {
+  const d = new Date(document.lastModified);
+  return isNaN(d) ? '알 수 없음' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+/* 저장된 옛 화면을 건너뛰고 새로 받습니다. 인터넷이 안 되면 지금 화면을 그대로 둡니다. */
+async function updateApp(b) {
+  b.disabled = true;
+  try {
+    const res = await fetch(location.pathname, { cache: 'reload' });
+    if (!res.ok) throw new Error();
+    location.replace(location.pathname + '?r=' + Date.now());
+  } catch (x) { b.disabled = false; toast('새 화면을 받지 못했어요. 인터넷을 확인해 주세요'); }
+}
+
 function settings() {
   const c = S.cfg;
   const other = c.members.find(w => w !== S.me) || c.members[1] || '';
-  return `<div class="sets"><div class="card"><h3>이 기기는 누구 것인가요</h3><p>직접 넣는 내역에 이 이름이 붙어요.</p>
+  return `<div class="sets"><div class="card"><h3>업데이트</h3><p>새 화면과 새 내역을 지금 받아 와요. 연결은 그대로예요.<br>지금 화면: ${esc(builtAt())}</p>
+    <button class="btn ghost" id="update" style="width:100%"><i data-lucide="refresh-cw"></i>최신으로 새로고침</button></div>
+  <div class="card"><h3>이 기기는 누구 것인가요</h3><p>직접 넣는 내역에 이 이름이 붙어요.</p>
     <div class="seg">${c.members.map(w => `<button data-me="${esc(w)}" class="${S.me === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div></div>
   <div class="card"><h3>한 달 예산</h3><p>이번 달 화면의 막대가 이 금액 기준이에요.</p>
     <div class="copy"><input id="budget" inputmode="numeric" value="${won(c.budget)}" aria-label="한 달 예산"><button id="saveBudget">저장</button></div></div>
@@ -600,6 +617,7 @@ $('#view').addEventListener('click', async ev => {
   if (t.dataset.cat !== undefined) { S.cat = S.cat === t.dataset.cat ? '' : t.dataset.cat; render(); if (S.cat) $('#list').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (t.dataset.me) { S.me = t.dataset.me; store.set('me', S.me); render(); toast(`이 폰은 ${S.me} 폰으로 기억할게요`); return; }
   if (t.dataset.copy) { const inp = $('#' + t.dataset.copy); try { await navigator.clipboard.writeText(inp.value); toast('복사했어요'); } catch (x) { inp.type = 'text'; inp.focus(); inp.select(); toast('글자를 길게 눌러 복사해 주세요'); } return; }
+  if (t.id === 'update') { updateApp(t); return; }
   if (t.id === 'logout') { store.set('conn', null); store.set('cfg', null); conn = null; S.cfg = S.data = null; S.tab = 'home'; login(); return; }
   if (t.dataset.delrule) { try { await api('delRule', { kw: t.dataset.delrule }); S.cfg = await api('init'); render(); toast('규칙을 지웠어요'); } catch (x) { fail(x); } return; }
   try {
@@ -609,6 +627,7 @@ $('#view').addEventListener('click', async ev => {
   } catch (x) { fail(x); }
 });
 
+if (/[?&]r=\d+/.test(location.search)) { history.replaceState(null, '', location.pathname); toast('최신 화면으로 바꿨어요'); }
 load();
 }
 </script>
